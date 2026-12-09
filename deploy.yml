@@ -1,0 +1,51 @@
+name: Publish school website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the site from the uploaded files
+        run: |
+          mkdir -p _site _unz
+          # 1. If a website zip was uploaded, unpack it
+          z=$(ls -t *.zip 2>/dev/null | head -1 || true)
+          if [ -n "$z" ]; then
+            unzip -q "$z" -d _unz
+            src=$(find _unz -type d -name '1 - ccctss.github.io*' | head -1)
+            if [ -z "$src" ]; then src=$(dirname "$(find _unz -name index.html | head -1)"); fi
+            cp -r "$src"/. _site/
+          fi
+          # 2. Loose files uploaded straight into the repo win over the zip
+          find . -maxdepth 1 -mindepth 1 \
+            ! -name .git ! -name .github ! -name _site ! -name _unz \
+            ! -name '*.zip' ! -name README.md \
+            -exec cp -r {} _site/ \;
+          touch _site/.nojekyll
+          test -f _site/index.html || { echo "No index.html found"; exit 1; }
+          echo "Published files:"; ls _site
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
