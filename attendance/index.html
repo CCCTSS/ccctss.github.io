@@ -12,18 +12,20 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:100vh;border-top:8px solid var(--brown)}
 .big{font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;line-height:1.05}
-.l{background:var(--blue);color:#fff;border-bottom:10px solid var(--brown);padding:32px clamp(16px,4vw,56px);display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.l{background:var(--blue);color:#fff;border-bottom:10px solid var(--brown);padding:40px clamp(16px,4vw,56px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:28px}
+.l>*{width:100%;max-width:620px}
 .school{font-weight:700;letter-spacing:.02em}
-#clock{font-size:clamp(72px,14vw,190px)}
+#clock{font-size:clamp(56px,9vw,150px);white-space:nowrap}
 #date{font-size:clamp(20px,2.4vw,30px);font-weight:600}
 #admLink{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;padding:0 16px;border:2px solid #fff;color:#fff;text-decoration:none;font-weight:700;font-size:16px}
 #admLink:hover,#admLink:focus-visible{background:#fff;color:var(--blue)}
-#lateBox{display:none;background:var(--amber);color:#3d1f12;border-left:12px solid var(--brown);padding:18px 22px}
+#lateBox{display:none;background:var(--amber);color:#3d1f12;border-left:12px solid var(--brown);padding:18px 22px;text-align:left}
 #lateBox.on{display:block;animation:pulse 1s ease-in-out 3}
 #lateBox .big{font-size:clamp(56px,8vw,110px);letter-spacing:.04em}
 #lateTxt{font-size:clamp(18px,2vw,24px);font-weight:700;margin-top:6px}
 @keyframes pulse{50%{opacity:.6}}
-.r{padding:32px clamp(16px,4vw,56px);display:flex;flex-direction:column;gap:20px;justify-content:center}
+.r{padding:40px clamp(16px,4vw,56px);display:flex;flex-direction:column;gap:20px;justify-content:center;align-items:center}
+.r>*{width:100%;max-width:560px}
 h1{font-size:clamp(30px,3.6vw,48px);margin:0}
 p{margin:0;color:var(--mute)}
 input{font:inherit;font-size:24px;width:100%;min-height:64px;padding:8px 14px;border:3px solid var(--brown);letter-spacing:.04em;border-radius:0;color:var(--ink)}

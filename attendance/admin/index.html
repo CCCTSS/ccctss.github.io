@@ -25,6 +25,7 @@ header{border-top:8px solid var(--brown);border-bottom:2px solid var(--ink);back
 header h1{color:#fff}
 tfoot td{border-top:2px solid var(--ink);background:var(--panel)}
 header .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding-block:12px}
+header h1{text-align:center}
 nav{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
 nav a{color:#fff;text-decoration:none;font-weight:600;padding:10px 12px;border-bottom:3px solid transparent}
 nav a[aria-current]{border-color:#e9c9a8}
@@ -53,7 +54,7 @@ dialog::backdrop{background:#0008}
   <nav id="nav" hidden><a href="#today">Today</a><a href="#reports">Attendance records</a><a href="#staff">Staff & badges</a><a href="#settings">Settings</a><a href="#" id="logout">Sign out</a></nav>
 </div></header>
 
-<section id="v-login"><div class="wrap" style="max-width:460px">
+<section id="v-login"><div class="wrap" style="max-width:480px;margin:6vh auto 0;border:2px solid var(--line);border-top:6px solid var(--blue);padding:28px 28px 20px">
   <h2>Sign in</h2>
   <p class="muted">For administrators only. Your email must be on the admin list.</p>
   <form id="loginF" style="display:grid;gap:14px;margin-top:16px">
