@@ -135,7 +135,7 @@ let staff=[],cfg=null;
 const lmsg=t=>$('#lMsg').textContent=t;
 $('#loginF').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.auth.signInWithPassword({email:$('#lEmail').value,password:$('#lPass').value});if(error)lmsg('Sign-in failed: '+error.message);});
 $('#signup').addEventListener('click',async()=>{const email=$('#lEmail').value,password=$('#lPass').value;if(!email||password.length<8)return lmsg('Enter your school email and a password of at least 8 characters, then press this again.');const{error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});lmsg(error?error.message:'Check your email and open the confirmation link, then come back and sign in.');});
-$('#logout').addEventListener('click',async e=>{e.preventDefault();await sb.auth.signOut();});
+$('#logout').addEventListener('click',async e=>{e.preventDefault();await sb.auth.signOut();location.href='../';});
 sb.auth.onAuthStateChange((_e,session)=>start(session));
 
 async function start(session){
