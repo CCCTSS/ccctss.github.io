@@ -96,12 +96,6 @@ dialog::backdrop{background:#0008}
 <section id="v-settings" data-v hidden><div class="wrap" style="max-width:760px">
   <h2>Settings</h2>
   <form id="setF" class="row"><label>Staff are late after<input type="time" id="stLate"></label><label>Ignore repeat scans within (seconds)<input type="number" id="stDup" min="0" max="600"></label><button class="pri">Save</button></form>
-  <h2 style="font-size:24px;margin-top:24px">School networks</h2>
-  <label style="display:flex;flex-direction:row;gap:10px;align-items:center;font-size:16px"><input type="checkbox" id="reqNet" style="width:24px;min-height:24px"> Only accept scans from the school networks below</label>
-  <p class="muted">When ticked, scans are only accepted from these internet addresses. Open this page <b>while connected to the school Wi-Fi</b> and press the button. Add each building or connection the school uses.</p>
-  <p id="myIp" class="muted"></p>
-  <div class="row" style="margin-top:0"><button class="pri" id="addNet">Add the network I'm on now</button><label>Or type an IP / range<input id="netIn" placeholder="e.g. 190.58.12.40 or 190.58.12.0/24"></label><button id="addNet2">Add</button></div>
-  <ul class="list" id="nets"></ul>
   <h2 style="font-size:24px;margin-top:24px">Allowed website</h2>
   <p class="muted">The scan page only works when it is opened from these web addresses. Leave empty while testing.</p>
   <div class="row" style="margin-top:0"><label>Website address<input id="orgIn" placeholder="https://www.corpuschristicollege.edu.tt"></label><button id="addOrg">Add</button></div>
@@ -277,20 +271,14 @@ $('#addF').addEventListener('submit',async e=>{e.preventDefault();
 /* ---- settings ---- */
 async function myNet(){try{return await (await fetch(URL_+'/functions/v1/tap',{headers:{apikey:KEY,authorization:'Bearer '+KEY}})).json();}catch(e){return null}}
 async function renderCfg(){
-  $('#stLate').value=(cfg.late_after||'07:45').slice(0,5);$('#reqNet').checked=cfg.require_network!==false;$('#stDup').value=cfg.dup_seconds;
-  $('#nets').innerHTML=cfg.allowed_ips.map((ip,i)=>`<li><b style="flex:1">${esc(ip)}</b><button data-rmnet="${i}">Remove</button></li>`).join('')||'<li class="muted">No school network added yet.</li>';
+  $('#stLate').value=(cfg.late_after||'07:45').slice(0,5);$('#stDup').value=cfg.dup_seconds;
   $('#orgs').innerHTML=cfg.allowed_origins.map((o,i)=>`<li><b style="flex:1">${esc(o)}</b><button data-rmorg="${i}">Remove</button></li>`).join('')||'<li class="muted">Any website (testing mode).</li>';
   loadDevices();
-  const n=await myNet();$('#myIp').textContent=n?`You are on internet address ${n.ip} — ${n.on_school_network?'already approved.':'not approved yet.'}`:'';
 }
 async function saveCfg(patch){const{error}=await sb.from('settings').update(patch).eq('id',1);$('#stMsg').textContent=error?error.message:'Saved.';await loadCfg();renderCfg();}
-$('#reqNet').addEventListener('change',e=>{if(e.target.checked&&!cfg.allowed_ips.length){e.target.checked=false;$('#stMsg').textContent='Add the school network first, then tick this.';return;}saveCfg({require_network:e.target.checked});});
 $('#setF').addEventListener('submit',e=>{e.preventDefault();saveCfg({late_after:$('#stLate').value,dup_seconds:+$('#stDup').value||0});});
-$('#addNet').addEventListener('click',async()=>{const n=await myNet();if(!n||!n.ip)return $('#stMsg').textContent='Could not detect your network.';if(!cfg.allowed_ips.includes(n.ip))saveCfg({allowed_ips:[...cfg.allowed_ips,n.ip]});});
-$('#addNet2').addEventListener('click',()=>{const v=$('#netIn').value.trim();if(v&&!cfg.allowed_ips.includes(v)){saveCfg({allowed_ips:[...cfg.allowed_ips,v]});$('#netIn').value='';}});
 $('#addOrg').addEventListener('click',()=>{let v=$('#orgIn').value.trim().replace(/\/+$/,'');try{v=new URL(v).origin}catch(e){return $('#stMsg').textContent='Enter a full address starting with https://';}if(!cfg.allowed_origins.includes(v)){saveCfg({allowed_origins:[...cfg.allowed_origins,v]});$('#orgIn').value='';}});
-document.addEventListener('click',e=>{const a=e.target.closest('[data-rmnet]'),b=e.target.closest('[data-rmorg]');
-  if(a)saveCfg({allowed_ips:cfg.allowed_ips.filter((_,i)=>i!==+a.dataset.rmnet)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rmorg]');
   if(b)saveCfg({allowed_origins:cfg.allowed_origins.filter((_,i)=>i!==+b.dataset.rmorg)});});
 
 /* ---- scanner devices ---- */
