@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff attendance admin · Corpus Christi College</title>
+<meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#14254a;--blue:#1f4fa3;--brown:#5a2e1f;--mute:#666;--line:#ddd;--panel:#f4f4f4;--red:#e4002b;--ok:#0a7a3d;--warn:#a15c00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif}
+h1,h2,.big{font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);font-weight:600;cursor:pointer;border-radius:0}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+input,select{min-height:44px;padding:8px 10px;border:2px solid var(--line);background:var(--bg);border-radius:0;width:100%}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{border-top:8px solid var(--brown);border-bottom:2px solid var(--ink);background:var(--blue);color:#fff}
+header h1{color:#fff}
+tfoot td{border-top:2px solid var(--ink);background:var(--panel)}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding-block:12px}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+nav a{color:#fff;text-decoration:none;font-weight:600;padding:10px 12px;border-bottom:3px solid transparent}
+nav a[aria-current]{border-color:#e9c9a8}
+section{padding:28px 0}
+section h2{font-size:clamp(28px,4vw,42px);margin-bottom:6px}
+.muted{color:var(--mute);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:16px 0}
+.row label{flex:1 1 160px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.tile{border-top:4px solid var(--blue);padding-top:8px}.tile.red{border-color:var(--red)}
+.tile b{font-family:Archivo;font-stretch:112%;font-weight:800;font-size:44px;line-height:1;display:block}
+.pill{display:inline-block;padding:1px 8px;font-size:13px;font-weight:700;border:1.5px solid currentColor}
+.in{color:var(--ok)}.late{color:var(--warn)}.bad{color:var(--red)}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+dialog{border:3px solid var(--ink);padding:24px;max-width:min(520px,92vw)}
+dialog::backdrop{background:#0008}
+.list li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.list{list-style:none;padding:0;margin:8px 0}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1 style="font-size:22px">Staff attendance · Admin</h1><a href="../" style="color:#fff;font-size:14px">← Sign-in page</a>
+  <nav id="nav" hidden><a href="#today">Today</a><a href="#reports">Attendance records</a><a href="#staff">Staff & badges</a><a href="#settings">Settings</a><a href="#" id="logout">Sign out</a></nav>
+</div></header>
+
+<section id="v-login"><div class="wrap" style="max-width:460px">
+  <h2>Sign in</h2>
+  <p class="muted">For administrators only. Your email must be on the admin list.</p>
+  <form id="loginF" style="display:grid;gap:14px;margin-top:16px">
+    <label>School email<input id="lEmail" type="email" autocomplete="username" required></label>
+    <label>Password<input id="lPass" type="password" autocomplete="current-password" required minlength="8"></label>
+    <div class="row" style="margin:0"><button class="pri" type="submit">Sign in</button><button type="button" id="signup">First time? Create password</button></div>
+    <p id="lMsg" class="muted"></p>
+  </form>
+</div></section>
+
+<section id="v-today" data-v hidden><div class="wrap">
+  <h2 id="tTitle">Today</h2><p class="muted">Refreshes every minute. Hours for staff still in are counted up to now.</p>
+  <div class="grid" id="tTiles"></div>
+  <div class="row"><label>Search<input id="tQ" placeholder="Name"></label><label>Department<select id="tDept"><option value="">All</option></select></label>
+  <label>Status<select id="tSt"><option value="">All</option><option value="in">In now</option><option value="out">Gone home</option><option value="absent">Not arrived</option><option value="late">Late</option></select></label></div>
+  <div class="scroll"><table><thead><tr><th>Name</th><th>Job</th><th>Dept</th><th>Status</th><th>First in</th><th>Last out</th><th>Hours</th><th></th></tr></thead><tbody id="tBody"></tbody></table></div>
+</div></section>
+
+<section id="v-reports" data-v hidden><div class="wrap">
+  <h2>Attendance records</h2><p class="muted">Pick a month to see each staff member's days present, absences, late arrivals, missed sign-outs and total hours, with totals for the month. Click a name for their day-by-day sign-in and sign-out times. Weekdays count as school days.</p>
+  <div class="row"><label>Month<input type="month" id="rMonth"></label><label>From<input type="date" id="rFrom"></label><label>To<input type="date" id="rTo"></label><label>Department<select id="rDept"><option value="">All</option></select></label>
+  <button class="pri" id="rRun">Run report</button><button id="rCsv">Download CSV</button></div>
+  <div class="grid" id="rTiles"></div>
+  <div class="scroll"><table><thead><tr><th>Name</th><th>Job</th><th>Dept</th><th>Present</th><th>Absent</th><th>Late</th><th>No sign-out</th><th>Total hours</th><th>Avg / day</th></tr></thead><tbody id="rBody"></tbody><tfoot id="rFoot" style="font-weight:700"></tfoot></table></div>
+  <div id="det" hidden style="margin-top:28px"><h2 id="dT" style="font-size:28px"></h2>
+  <div class="scroll"><table><thead><tr><th>Date</th><th>Signed in → out</th><th>Hours</th><th>Notes</th><th></th></tr></thead><tbody id="dBody"></tbody><tfoot id="dFoot" style="font-weight:700"></tfoot></table></div></div>
+</div></section>
+
+<section id="v-staff" data-v hidden><div class="wrap">
+  <h2>Staff & badges</h2>
+  <p class="muted">To link a badge: press <b>Scan badge</b> next to a name, then scan their existing ID badge (or type the number). Staff with no badge cannot sign in.</p>
+  <div class="row"><label>Search<input id="sQ" placeholder="Name, dept or badge"></label><label>Show<select id="sShow"><option value="">Everyone</option><option value="nobadge">No badge yet</option><option value="inactive">Inactive</option></select></label></div>
+  <p id="sMsg" class="muted"></p>
+  <div class="scroll"><table><thead><tr><th>Name</th><th>Job</th><th>Dept</th><th>Badge ID</th><th>Active</th><th></th></tr></thead><tbody id="sBody"></tbody></table></div>
+  <h2 style="font-size:24px;margin-top:28px">Add a staff member</h2>
+  <form id="addF" class="row"><label>Full name<input id="aName" required></label><label>Job title<input id="aTitle"></label><label>Department<input id="aDept"></label><label>Badge ID<input id="aBadge"></label><button class="pri">Add</button></form>
+</div></section>
+
+<section id="v-settings" data-v hidden><div class="wrap" style="max-width:760px">
+  <h2>Settings</h2>
+  <form id="setF" class="row"><label>Staff are late after<input type="time" id="stLate"></label><label>Ignore repeat scans within (seconds)<input type="number" id="stDup" min="0" max="600"></label><button class="pri">Save</button></form>
+  <h2 style="font-size:24px;margin-top:24px">School networks</h2>
+  <label style="display:flex;flex-direction:row;gap:10px;align-items:center;font-size:16px"><input type="checkbox" id="reqNet" style="width:24px;min-height:24px"> Only accept scans from the school networks below</label>
+  <p class="muted">When ticked, scans are only accepted from these internet addresses. Open this page <b>while connected to the school Wi-Fi</b> and press the button. Add each building or connection the school uses.</p>
+  <p id="myIp" class="muted"></p>
+  <div class="row" style="margin-top:0"><button class="pri" id="addNet">Add the network I'm on now</button><label>Or type an IP / range<input id="netIn" placeholder="e.g. 190.58.12.40 or 190.58.12.0/24"></label><button id="addNet2">Add</button></div>
+  <ul class="list" id="nets"></ul>
+  <h2 style="font-size:24px;margin-top:24px">Allowed website</h2>
+  <p class="muted">The scan page only works when it is opened from these web addresses. Leave empty while testing.</p>
+  <div class="row" style="margin-top:0"><label>Website address<input id="orgIn" placeholder="https://www.corpuschristicollege.edu.tt"></label><button id="addOrg">Add</button></div>
+  <ul class="list" id="orgs"></ul>
+  <p id="stMsg" class="muted"></p>
+</div></section>
+
+<dialog id="dlg"><form method="dialog" id="dlgF" style="display:grid;gap:14px">
+  <h2 id="dlgT" style="font-size:22px"></h2>
+  <label id="dlgL"></label><input id="dlgIn" autocomplete="off">
+  <p id="dlgHelp" class="muted" style="margin:0"></p><p id="dlgErr" class="bad" style="margin:0"></p>
+  <div class="row" style="margin:0"><button class="pri" value="save">Save</button><button value="cancel" formnovalidate>Cancel</button></div>
+</form></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+<script>
+{
+const URL_='https://jyqkkgirjrxolyugkqnu.supabase.co',KEY='sb_publishable_n6soLhopJ6u4OSlFPPCfZA_V7fWmsHB',TZ='America/Port_of_Spain';
+const sb=supabase.createClient(URL_,KEY);
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pk=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const hm=t=>t?new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:TZ}):'—';
+const to24=x=>{const m=x.trim().match(/^(\d{1,2}):([0-5]\d)\s*([ap])\.?m?\.?$/i);if(!m)return null;let h=+m[1];if(h<1||h>12)return null;h=h%12+(/p/i.test(m[3])?12:0);return pad(h)+':'+m[2];};
+const hrs=m=>{m=Math.round(m);return Math.floor(m/60)+'h '+pad(m%60)+'m'};
+const fdate=k=>pk(k).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const todayKey=()=>new Date().toLocaleDateString('en-CA',{timeZone:TZ});
+let staff=[],cfg=null;
+
+/* ---- auth ---- */
+const lmsg=t=>$('#lMsg').textContent=t;
+$('#loginF').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.auth.signInWithPassword({email:$('#lEmail').value,password:$('#lPass').value});if(error)lmsg('Sign-in failed: '+error.message);});
+$('#signup').addEventListener('click',async()=>{const email=$('#lEmail').value,password=$('#lPass').value;if(!email||password.length<8)return lmsg('Enter your school email and a password of at least 8 characters, then press this again.');const{error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});lmsg(error?error.message:'Check your email and open the confirmation link, then come back and sign in.');});
+$('#logout').addEventListener('click',async e=>{e.preventDefault();await sb.auth.signOut();});
+sb.auth.onAuthStateChange((_e,session)=>start(session));
+
+async function start(session){
+  if(!session){$('#nav').hidden=true;document.querySelectorAll('[data-v]').forEach(s=>s.hidden=true);$('#v-login').hidden=false;return;}
+  const{data:isAdmin}=await sb.rpc('is_admin');
+  if(!isAdmin){lmsg('Signed in as '+session.user.email+', but this email is not on the admin list. Ask the system owner to add it.');await sb.auth.signOut();return;}
+  $('#v-login').hidden=true;$('#nav').hidden=false;
+  await loadStaff();await loadCfg();route();
+}
+
+/* ---- routing ---- */
+function route(){
+  if($('#nav').hidden)return;
+  const v=['today','reports','staff','settings'].includes(location.hash.slice(1))?location.hash.slice(1):'today';
+  document.querySelectorAll('[data-v]').forEach(s=>s.hidden=s.id!=='v-'+v);
+  document.querySelectorAll('nav a[href^="#"]').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+v));
+  ({today:renderToday,reports:()=>{if(!rep)runReport().catch(e=>alertMsg(e))},staff:renderStaff,settings:renderCfg})[v]();
+}
+addEventListener('hashchange',route);
+
+/* ---- data ---- */
+async function loadStaff(){
+  const{data}=await sb.from('staff').select('*').order('name');staff=data||[];
+  const depts=[...new Set(staff.map(s=>s.dept).filter(Boolean))].sort();
+  for(const id of['#tDept','#rDept']){const el=$(id),v=el.value;el.innerHTML='<option value="">All</option>'+depts.map(d=>`<option>${esc(d)}</option>`).join('');el.value=v;}
+}
+async function loadCfg(){const{data}=await sb.from('settings').select('*').eq('id',1).single();cfg=data;}
+async function summary(from,to){const{data,error}=await sb.rpc('daily_summary',{p_from:from,p_to:to});if(error)throw error;return data||[];}
+
+/* ---- today ---- */
+async function renderToday(){
+  const k=todayKey();$('#tTitle').textContent='Today · '+fdate(k);
+  const sum=await summary(k,k);const by=Object.fromEntries(sum.map(r=>[r.staff_id,r]));
+  const now=Date.now();
+  const rows=staff.filter(s=>s.active).map(s=>{const r=by[s.id];const st=!r?'absent':r.open?'in':'out';
+    const mins=r?r.minutes+(r.open?(now-new Date(r.taps[r.taps.length-1]))/60000:0):0;return{s,r,st,mins,late:r?.late};});
+  const n=f=>rows.filter(f).length;
+  $('#tTiles').innerHTML=[['In now',n(x=>x.st==='in')],['Arrived today',n(x=>x.st!=='absent')],['Not arrived',n(x=>x.st==='absent'),'red'],['Late',n(x=>x.late)],['No badge yet',staff.filter(s=>s.active&&!s.badge_code).length]].map(([l,v,c])=>`<div class="tile ${c||''}"><b>${v}</b>${l}</div>`).join('');
+  const q=$('#tQ').value.toLowerCase(),dp=$('#tDept').value,st=$('#tSt').value;
+  const lab={in:'<span class="pill in">In</span>',out:'<span class="pill">Gone home</span>',absent:'<span class="pill bad">Not arrived</span>'};
+  $('#tBody').innerHTML=rows.filter(x=>(!q||x.s.name.toLowerCase().includes(q))&&(!dp||x.s.dept===dp)&&(!st||(st==='late'?x.late:x.st===st))).map(x=>`<tr><td><b>${esc(x.s.name)}</b></td><td>${esc(x.s.title)}</td><td>${esc(x.s.dept)}</td><td>${lab[x.st]} ${x.late?'<span class="pill late">Late</span>':''}</td><td>${hm(x.r?.first_in)}</td><td>${hm(x.r?.last_out)}</td><td>${x.r?hrs(x.mins):'—'}</td><td><button data-fix="${x.s.id}" data-day="${k}">Fix</button></td></tr>`).join('');
+}
+['#tQ','#tDept','#tSt'].forEach(s=>$(s).addEventListener('input',renderToday));
+setInterval(()=>{if(!$('#v-today').hidden)renderToday()},60000);
+
+/* ---- reports ---- */
+let rep=null,detIdx=null;
+function setMonth(m){const[y,mo]=m.split('-').map(Number);$('#rFrom').value=`${y}-${pad(mo)}-01`;$('#rTo').value=dkey(new Date(y,mo,0));}
+$('#rMonth').value=todayKey().slice(0,7);setMonth($('#rMonth').value);
+$('#rMonth').addEventListener('change',()=>{if(!$('#rMonth').value)return;setMonth($('#rMonth').value);detIdx=null;$('#det').hidden=true;runReport().catch(e=>alertMsg(e));});
+['#rFrom','#rTo'].forEach(i=>$(i).addEventListener('change',()=>{$('#rMonth').value='';}));
+async function runReport(){
+  const from=$('#rFrom').value,to=$('#rTo').value;if(!from||!to||from>to)return;
+  const sum=await summary(from,to);const tk=todayKey();
+  const days=[];for(let d=pk(from);dkey(d)<=to&&dkey(d)<=tk;d.setDate(d.getDate()+1))if(d.getDay()%6)days.push(dkey(d));
+  const dp=$('#rDept').value;
+  const rows=staff.filter(s=>s.active&&(!dp||s.dept===dp)).map(s=>{
+    const mine=sum.filter(r=>r.staff_id===s.id).sort((a,b)=>a.day<b.day?-1:1);
+    const present=mine.length,late=mine.filter(r=>r.late).length,missed=mine.filter(r=>r.open&&r.day!==tk).length,total=mine.reduce((a,r)=>a+Number(r.minutes),0);
+    const absent=days.filter(k=>!mine.some(r=>r.day===k));
+    return{s,mine,present,late,missed,total,absent};});
+  rep={from,to,rows,days};
+  const sm=f=>rows.reduce((a,r)=>a+f(r),0);
+  $('#rTiles').innerHTML=[['Staff',rows.length],['School days',days.length],['Absences',sm(r=>r.absent.length),'red'],['Late arrivals',sm(r=>r.late)],['Total hours',hrs(sm(r=>r.total))]].map(([l,v,c])=>`<div class="tile ${c||''}"><b>${v}</b>${l}</div>`).join('');
+  $('#rBody').innerHTML=rows.map((r,i)=>`<tr><td><a href="#reports" data-det="${i}" style="color:inherit;font-weight:700">${esc(r.s.name)}</a></td><td>${esc(r.s.title)}</td><td>${esc(r.s.dept)}</td><td>${r.present}</td><td>${r.absent.length?`<span class="bad">${r.absent.length}</span>`:0}</td><td>${r.late?`<span class="late">${r.late}</span>`:0}</td><td>${r.missed?`<span class="bad">${r.missed}</span>`:0}</td><td><b>${hrs(r.total)}</b></td><td>${r.present?hrs(r.total/r.present):'—'}</td></tr>`).join('');
+  $('#rFoot').innerHTML=rows.length?`<tr><td colspan="3">Total · ${rows.length} staff</td><td>${sm(r=>r.present)}</td><td>${sm(r=>r.absent.length)}</td><td>${sm(r=>r.late)}</td><td>${sm(r=>r.missed)}</td><td>${hrs(sm(r=>r.total))}</td><td>${sm(r=>r.present)?hrs(sm(r=>r.total)/sm(r=>r.present)):'—'}</td></tr>`:'';
+  if(detIdx!=null)showDet(detIdx);
+}
+function showDet(i){
+  detIdx=i;const r=rep.rows[i];$('#det').hidden=false;$('#dT').textContent=r.s.name;
+  const all=[...rep.days.map(k=>({day:k}))];r.mine.forEach(m=>{const x=all.find(a=>a.day===m.day);x?Object.assign(x,m):all.push(m)});
+  all.sort((a,b)=>a.day<b.day?1:-1);
+  $('#dBody').innerHTML=all.map(d=>{
+    if(!d.taps)return`<tr><td>${fdate(d.day)}</td><td class="bad">Absent</td><td>—</td><td></td><td><button data-fix="${r.s.id}" data-day="${d.day}">Fix</button></td></tr>`;
+    const p=[];for(let j=0;j<d.taps.length;j+=2)p.push(hm(d.taps[j])+' → '+(d.taps[j+1]?hm(d.taps[j+1]):'?'));
+    return`<tr><td>${fdate(d.day)}</td><td>${p.join('<br>')}</td><td><b>${hrs(d.minutes)}</b></td><td>${d.late?'<span class="pill late">Late</span>':''} ${d.open&&d.day!==todayKey()?'<span class="pill bad">No sign-out</span>':''}</td><td><button data-fix="${r.s.id}" data-day="${d.day}">Fix</button></td></tr>`;}).join('');
+  $('#dFoot').innerHTML=`<tr><td>Total</td><td>${r.present} day${r.present===1?'':'s'} present · ${r.absent.length} absent · ${r.late} late</td><td>${hrs(r.total)}</td><td colspan="2"></td></tr>`;
+  $('#det').scrollIntoView({behavior:'smooth'});
+}
+$('#rRun').addEventListener('click',()=>{detIdx=null;$('#det').hidden=true;runReport().catch(e=>alertMsg(e))});
+$('#rBody').addEventListener('click',e=>{const a=e.target.closest('[data-det]');if(a){e.preventDefault();showDet(+a.dataset.det)}});
+$('#rCsv').addEventListener('click',async()=>{
+  if(!rep)await runReport();if(!rep)return;
+  const q=v=>/[",\n]/.test(v=String(v??''))?'"'+v.replace(/"/g,'""')+'"':v;
+  const L=[['Name','Job','Dept','Badge','Days present','Absent','Late','No sign-out','Total hours','Avg hours/day']];
+  rep.rows.forEach(r=>L.push([r.s.name,r.s.title,r.s.dept,r.s.badge_code,r.present,r.absent.length,r.late,r.missed,(r.total/60).toFixed(2),r.present?(r.total/r.present/60).toFixed(2):'']));
+  {const t=k=>rep.rows.reduce((a,r)=>a+k(r),0);L.push(['TOTAL','','','',t(r=>r.present),t(r=>r.absent.length),t(r=>r.late),t(r=>r.missed),(t(r=>r.total)/60).toFixed(2),'']);}
+  L.push([]);L.push(['Date','Name','Dept','First in','Last out','Hours','Late','No sign-out','All scans']);
+  rep.rows.forEach(r=>{r.mine.forEach(d=>L.push([d.day,r.s.name,r.s.dept,hm(d.first_in),hm(d.last_out),(d.minutes/60).toFixed(2),d.late?'Yes':'',d.open?'Yes':'',d.taps.map(hm).join(' ')]));r.absent.forEach(k=>L.push([k,r.s.name,r.s.dept,'','','0','','','Absent']));});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.map(l=>l.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download=`staff_attendance_${rep.from}_to_${rep.to}.csv`;a.click();
+});
+
+/* ---- dialog (fix day / scan badge) ---- */
+let dlgSave=null;
+function openDlg(title,label,value,help,onSave){$('#dlgT').textContent=title;$('#dlgL').textContent=label;$('#dlgIn').value=value;$('#dlgHelp').textContent=help;$('#dlgErr').textContent='';dlgSave=onSave;$('#dlg').showModal();$('#dlgIn').focus();$('#dlgIn').select();}
+$('#dlgF').addEventListener('submit',async e=>{if(e.submitter&&e.submitter.value!=='save')return;e.preventDefault();try{await dlgSave($('#dlgIn').value);$('#dlg').close();}catch(err){$('#dlgErr').textContent=err.message||String(err);}});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-fix]');if(!b)return;
+  const s=staff.find(x=>x.id===b.dataset.fix),day=b.dataset.day;
+  const sum=await summary(day,day);const r=sum.find(x=>x.staff_id===s.id);
+  openDlg(s.name+' · '+fdate(day),'Scan times, in order',r?r.taps.map(hm).join(', '):'','Times alternate IN, OUT, IN, OUT, e.g. 7:50 AM, 3:10 PM. Leave empty to clear the day. Corrections are labelled with your email.',async v=>{
+    const parts=v.split(',').map(x=>x.trim()).filter(Boolean).map(to24);
+    if(parts.some(x=>!x))throw new Error('Use times like 7:50 AM, 3:10 PM, separated by commas.');
+    const{error}=await sb.rpc('set_day_taps',{p_staff:s.id,p_day:day,p_times:parts.sort()});if(error)throw error;
+    if(!$('#v-today').hidden)renderToday();if(rep)runReport();
+  });
+});
+
+/* ---- staff ---- */
+function renderStaff(){
+  const q=$('#sQ').value.toLowerCase(),sh=$('#sShow').value;
+  const list=staff.filter(s=>(!q||[s.name,s.dept,s.badge_code].join(' ').toLowerCase().includes(q))&&(!sh||(sh==='nobadge'?!s.badge_code&&s.active:!s.active)));
+  $('#sBody').innerHTML=list.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.title)}</td><td>${esc(s.dept)}</td><td>${s.badge_code?esc(s.badge_code):'<span class="bad">None</span>'}</td><td><input type="checkbox" data-act="${s.id}" ${s.active?'checked':''} aria-label="Active" style="width:24px;min-height:24px"></td><td><button data-badge="${s.id}">${s.badge_code?'Change badge':'Scan badge'}</button> <button data-ed="${s.id}">Edit</button></td></tr>`).join('');
+  $('#sMsg').textContent=staff.filter(s=>s.active&&!s.badge_code).length+' active staff still need a badge linked.';
+}
+['#sQ','#sShow'].forEach(s=>$(s).addEventListener('input',renderStaff));
+$('#sBody').addEventListener('click',e=>{
+  const b=e.target.closest('[data-badge]'),ed=e.target.closest('[data-ed]');
+  if(b){const s=staff.find(x=>x.id===b.dataset.badge);
+    openDlg('Link badge · '+s.name,'Scan the badge now (or type its number)',s.badge_code||'','The scanner fills this box and saves. Leave empty to unlink.',async v=>{
+      v=v.trim()||null;const clash=v&&staff.find(x=>x.badge_code&&x.badge_code.toLowerCase()===v.toLowerCase()&&x.id!==s.id);
+      if(clash)throw new Error('That badge already belongs to '+clash.name+'.');
+      const{error}=await sb.from('staff').update({badge_code:v}).eq('id',s.id);if(error)throw error;await loadStaff();renderStaff();});}
+  if(ed){const s=staff.find(x=>x.id===ed.dataset.ed);
+    openDlg('Edit · '+s.name,'Name | Job title | Department',[s.name,s.title||'',s.dept||''].join(' | '),'Keep the | separators.',async v=>{
+      const[name,title,dept]=v.split('|').map(x=>x.trim());if(!name)throw new Error('Name is required.');
+      const{error}=await sb.from('staff').update({name,title:title||null,dept:dept||null}).eq('id',s.id);if(error)throw error;await loadStaff();renderStaff();});}
+});
+$('#sBody').addEventListener('change',async e=>{const c=e.target.closest('[data-act]');if(!c)return;await sb.from('staff').update({active:c.checked}).eq('id',c.dataset.act);await loadStaff();renderStaff();});
+$('#addF').addEventListener('submit',async e=>{e.preventDefault();
+  const{error}=await sb.from('staff').insert({name:$('#aName').value.trim(),title:$('#aTitle').value.trim()||null,dept:$('#aDept').value.trim()||null,badge_code:$('#aBadge').value.trim()||null});
+  $('#sMsg').textContent=error?(error.code==='23505'?'That badge is already linked to someone.':error.message):'Added.';if(!error){e.target.reset();await loadStaff();renderStaff();}});
+
+/* ---- settings ---- */
+async function myNet(){try{return await (await fetch(URL_+'/functions/v1/tap',{headers:{apikey:KEY,authorization:'Bearer '+KEY}})).json();}catch(e){return null}}
+async function renderCfg(){
+  $('#stLate').value=(cfg.late_after||'07:45').slice(0,5);$('#reqNet').checked=cfg.require_network!==false;$('#stDup').value=cfg.dup_seconds;
+  $('#nets').innerHTML=cfg.allowed_ips.map((ip,i)=>`<li><b style="flex:1">${esc(ip)}</b><button data-rmnet="${i}">Remove</button></li>`).join('')||'<li class="muted">No school network added yet.</li>';
+  $('#orgs').innerHTML=cfg.allowed_origins.map((o,i)=>`<li><b style="flex:1">${esc(o)}</b><button data-rmorg="${i}">Remove</button></li>`).join('')||'<li class="muted">Any website (testing mode).</li>';
+  const n=await myNet();$('#myIp').textContent=n?`You are on internet address ${n.ip} — ${n.on_school_network?'already approved.':'not approved yet.'}`:'';
+}
+async function saveCfg(patch){const{error}=await sb.from('settings').update(patch).eq('id',1);$('#stMsg').textContent=error?error.message:'Saved.';await loadCfg();renderCfg();}
+$('#reqNet').addEventListener('change',e=>{if(e.target.checked&&!cfg.allowed_ips.length){e.target.checked=false;$('#stMsg').textContent='Add the school network first, then tick this.';return;}saveCfg({require_network:e.target.checked});});
+$('#setF').addEventListener('submit',e=>{e.preventDefault();saveCfg({late_after:$('#stLate').value,dup_seconds:+$('#stDup').value||0});});
+$('#addNet').addEventListener('click',async()=>{const n=await myNet();if(!n||!n.ip)return $('#stMsg').textContent='Could not detect your network.';if(!cfg.allowed_ips.includes(n.ip))saveCfg({allowed_ips:[...cfg.allowed_ips,n.ip]});});
+$('#addNet2').addEventListener('click',()=>{const v=$('#netIn').value.trim();if(v&&!cfg.allowed_ips.includes(v)){saveCfg({allowed_ips:[...cfg.allowed_ips,v]});$('#netIn').value='';}});
+$('#addOrg').addEventListener('click',()=>{let v=$('#orgIn').value.trim().replace(/\/+$/,'');try{v=new URL(v).origin}catch(e){return $('#stMsg').textContent='Enter a full address starting with https://';}if(!cfg.allowed_origins.includes(v)){saveCfg({allowed_origins:[...cfg.allowed_origins,v]});$('#orgIn').value='';}});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-rmnet]'),b=e.target.closest('[data-rmorg]');
+  if(a)saveCfg({allowed_ips:cfg.allowed_ips.filter((_,i)=>i!==+a.dataset.rmnet)});
+  if(b)saveCfg({allowed_origins:cfg.allowed_origins.filter((_,i)=>i!==+b.dataset.rmorg)});});
+function alertMsg(e){$('#rBody').innerHTML=`<tr><td colspan="9" class="bad">${esc(e.message||e)}</td></tr>`;}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Staff sign-in · Corpus Christi College</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#14254a;--blue:#1f4fa3;--brown:#5a2e1f;--mute:#666;--panel:#f4f4f4;--red:#e4002b;--ok:#0a7a3d;--warn:#a15c00;--amber:#f5a623}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:100vh;border-top:8px solid var(--brown)}
+.big{font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;line-height:1.05}
+.l{background:var(--blue);color:#fff;border-bottom:10px solid var(--brown);padding:32px clamp(16px,4vw,56px);display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.school{font-weight:700;letter-spacing:.02em}
+#clock{font-size:clamp(72px,14vw,190px)}
+#date{font-size:clamp(20px,2.4vw,30px);font-weight:600}
+#admLink{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;padding:0 16px;border:2px solid #fff;color:#fff;text-decoration:none;font-weight:700;font-size:16px}
+#admLink:hover,#admLink:focus-visible{background:#fff;color:var(--blue)}
+#lateBox{display:none;background:var(--amber);color:#3d1f12;border-left:12px solid var(--brown);padding:18px 22px}
+#lateBox.on{display:block;animation:pulse 1s ease-in-out 3}
+#lateBox .big{font-size:clamp(56px,8vw,110px);letter-spacing:.04em}
+#lateTxt{font-size:clamp(18px,2vw,24px);font-weight:700;margin-top:6px}
+@keyframes pulse{50%{opacity:.6}}
+.r{padding:32px clamp(16px,4vw,56px);display:flex;flex-direction:column;gap:20px;justify-content:center}
+h1{font-size:clamp(30px,3.6vw,48px);margin:0}
+p{margin:0;color:var(--mute)}
+input{font:inherit;font-size:24px;width:100%;min-height:64px;padding:8px 14px;border:3px solid var(--brown);letter-spacing:.04em;border-radius:0;color:var(--ink)}
+input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#res{border-left:10px solid #ddd;background:var(--panel);padding:18px 20px;min-height:170px;transition:border-color .2s}
+#res.ok{border-color:var(--ok)}
+#res.out{border-color:var(--brown)}
+#res.err{border-color:var(--red)}
+#res.warn{border-color:var(--warn)}
+#res.late{border-color:var(--amber);background:#fff3df}
+#res.late #rWhat{color:var(--warn)}
+#rName{font-size:clamp(28px,3.4vw,44px)}
+#rWhat{font-size:22px;font-weight:700;margin-top:6px}
+#net{font-size:14px;color:#dbe5f7}
+#net.bad{color:#ffd2cc;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:820px){body{grid-template-columns:1fr}.l{padding-block:20px}}
+</style>
+</head>
+<body>
+<div class="l">
+  <div class="school">CORPUS CHRISTI COLLEGE · STAFF</div>
+  <div><div id="clock" class="big"><span id="hm">--:--</span> <span id="ap" style="font-size:.3em"></span></div><div id="date">&nbsp;</div><a id="admLink" href="admin/">Admin login →</a></div>
+  <div id="lateBox" role="alert"><div class="big">LATE</div><div id="lateTxt"></div></div>
+  <div id="net">Checking connection…</div>
+</div>
+<div class="r">
+  <h1 class="big">Scan your ID badge</h1>
+  <p>Hold your badge under the scanner. First scan of the day is IN, the next is OUT. No scanner? Type your ID and press Enter.</p>
+  <form id="f" autocomplete="off"><input id="code" aria-label="Badge ID" placeholder="Badge ID" autofocus></form>
+  <div id="res" role="status" aria-live="assertive">
+    <div id="rName" class="big">Ready</div>
+    <div id="rWhat">Waiting for a scan</div>
+    <div id="rMore" style="color:var(--mute)"></div>
+  </div>
+</div>
+<script>
+{
+/* Attendance server. This key is the public "publishable" key: it cannot read or change data on its own. */
+const FN='https://jyqkkgirjrxolyugkqnu.supabase.co/functions/v1/tap';
+const KEY='sb_publishable_n6soLhopJ6u4OSlFPPCfZA_V7fWmsHB';
+const STATION=new URLSearchParams(location.search).get('station')||'Main entrance';
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+function tick(){const d=new Date();$('#hm').textContent=(d.getHours()%12||12)+':'+pad(d.getMinutes());$('#ap').textContent=d.getHours()<12?'AM':'PM';$('#date').textContent=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
+setInterval(tick,1000);tick();
+let t;
+function show(cls,name,what,more,keep){
+  const r=$('#res');r.className=cls;$('#rName').textContent=name;$('#rWhat').textContent=what;$('#rMore').textContent=more||'';
+  clearTimeout(t);t=setTimeout(()=>{r.className='';$('#rName').textContent='Ready';$('#rWhat').textContent='Waiting for a scan';$('#rMore').textContent='';$('#lateBox').classList.remove('on');},keep||6000);
+}
+function beep(ok){try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=ok?880:220;g.gain.value=.08;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+(ok?.12:.35));}catch(e){}}
+const hrs=m=>Math.floor(m/60)+'h '+pad(m%60)+'m';
+const msg={
+  unknown_badge:['Badge not recognised','Please see the office to register your badge.'],
+  off_network:['Not on school Wi-Fi','Staff sign-in only works on the school network.'],
+  no_network_set:['Not set up yet','An administrator must register the school network first.'],
+  wrong_site:['Wrong page','Use the staff sign-in page on the school website.'],
+  bad_code:['Could not read badge','Please scan again.'],
+};
+let busy=false;
+async function tap(code){
+  code=code.trim();if(!code||busy)return;busy=true;
+  $('#lateBox').classList.remove('on');
+  try{
+    const r=await fetch(FN,{method:'POST',headers:{'content-type':'application/json',apikey:KEY,authorization:'Bearer '+KEY},body:JSON.stringify({code,station:STATION})});
+    const d=await r.json();
+    if(d.ok){
+      if(d.kind==='in'&&d.late){
+        $('#lateTxt').textContent=d.name+' · signed in at '+d.time+(d.late_after?' (start time '+d.late_after+')':'');
+        $('#lateBox').classList.add('on');
+        show('late',d.name,'LATE · IN '+d.time,'Start time is '+(d.late_after||'7:40 AM')+'.',8000);
+      }
+      else if(d.kind==='in')show('ok',d.name,'IN '+d.time,d.minutes_today?'Time so far today: '+hrs(d.minutes_today):'Good '+(new Date().getHours()<12?'morning':'afternoon')+'.');
+      else show('out',d.name,'OUT '+d.time,'Time today: '+hrs(d.minutes_today));
+      beep(true);
+    }else if(d.error==='duplicate'){show('warn',d.name,'Already scanned','Your scan at '+d.last+' was recorded.');beep(false);}
+    else{const m=msg[d.error]||['Not recorded','Please try again.'];show('err',m[0],code,m[1]);beep(false);}
+  }catch(e){show('err','Not recorded','No connection','Check the internet and scan again.');beep(false);}
+  busy=false;
+}
+$('#f').addEventListener('submit',e=>{e.preventDefault();const v=$('#code').value;$('#code').value='';tap(v);});
+const refocus=()=>setTimeout(()=>{const a=document.activeElement;if(a!==$('#code')&&a!==$('#admLink'))$('#code').focus()},300);
+$('#code').addEventListener('blur',refocus);document.addEventListener('click',refocus);
+async function checkNet(){
+  try{const d=await (await fetch(FN,{headers:{apikey:KEY,authorization:'Bearer '+KEY}})).json();
+    const n=$('#net');
+    if(!d.site_ok){n.className='bad';n.textContent='This page is not on the approved school website.';}
+    else if(d.network_ok){n.className='';n.textContent=(d.network_required===false?'Ready':'Connected to school network')+' · '+STATION;}
+    else{n.className='bad';n.textContent=d.networks_set?'Not on the school network — scans will be refused.':'School network not registered yet — ask an administrator.';}
+  }catch(e){$('#net').className='bad';$('#net').textContent='No connection to the attendance server.';}
+}
+checkNet();setInterval(checkNet,5*60000);
+}
+</script>
+</body>
+</html>
