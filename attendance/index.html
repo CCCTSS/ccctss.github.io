@@ -69,6 +69,8 @@ const FN='https://jyqkkgirjrxolyugkqnu.supabase.co/functions/v1/tap';
 const KEY='sb_publishable_n6soLhopJ6u4OSlFPPCfZA_V7fWmsHB';
 const STATION=new URLSearchParams(location.search).get('station')||'Main entrance';
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+/* Each browser keeps its own random device key, so an administrator can approve this scanner. */
+let DEVICE='';try{DEVICE=localStorage.getItem('ccc_device')||'';if(!/^[0-9a-f]{64}$/.test(DEVICE)){DEVICE=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('ccc_device',DEVICE);}}catch(e){}
 function tick(){const d=new Date();$('#hm').textContent=(d.getHours()%12||12)+':'+pad(d.getMinutes());$('#ap').textContent=d.getHours()<12?'AM':'PM';$('#date').textContent=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
 setInterval(tick,1000);tick();
 let t;
@@ -84,13 +86,14 @@ const msg={
   no_network_set:['Not set up yet','An administrator must register the school network first.'],
   wrong_site:['Wrong page','Use the staff sign-in page on the school website.'],
   bad_code:['Could not read badge','Please scan again.'],
+  device_not_approved:['Device not approved','This scanner is not approved for staff sign-in. Ask an administrator.'],
 };
 let busy=false;
 async function tap(code){
   code=code.trim();if(!code||busy)return;busy=true;
   $('#lateBox').classList.remove('on');
   try{
-    const r=await fetch(FN,{method:'POST',headers:{'content-type':'application/json',apikey:KEY,authorization:'Bearer '+KEY},body:JSON.stringify({code,station:STATION})});
+    const r=await fetch(FN,{method:'POST',headers:{'content-type':'application/json',apikey:KEY,authorization:'Bearer '+KEY},body:JSON.stringify({code,station:STATION,device:DEVICE})});
     const d=await r.json();
     if(d.ok){
       if(d.kind==='in'&&d.late){
@@ -110,10 +113,11 @@ $('#f').addEventListener('submit',e=>{e.preventDefault();const v=$('#code').valu
 const refocus=()=>setTimeout(()=>{const a=document.activeElement;if(a!==$('#code')&&a!==$('#admLink'))$('#code').focus()},300);
 $('#code').addEventListener('blur',refocus);document.addEventListener('click',refocus);
 async function checkNet(){
-  try{const d=await (await fetch(FN,{headers:{apikey:KEY,authorization:'Bearer '+KEY}})).json();
-    const n=$('#net');
+  try{const d=await (await fetch(FN,{headers:{apikey:KEY,authorization:'Bearer '+KEY,'x-device':DEVICE}})).json();
+    const n=$('#net');const code=d.device_code?' · Device '+d.device_code:'';
     if(!d.site_ok){n.className='bad';n.textContent='This page is not on the approved school website.';}
-    else if(d.network_ok){n.className='';n.textContent=(d.network_required===false?'Ready':'Connected to school network')+' · '+STATION;}
+    else if(d.device_ok===false){n.className='bad';n.textContent='This device is not approved for sign-in'+code+'. Ask an administrator to approve it.';}
+    else if(d.network_ok){n.className='';n.textContent=(d.network_required===false?'Ready':'Connected to school network')+' · '+(d.device_name||STATION)+code;}
     else{n.className='bad';n.textContent=d.networks_set?'Not on the school network — scans will be refused.':'School network not registered yet — ask an administrator.';}
   }catch(e){$('#net').className='bad';$('#net').textContent='No connection to the attendance server.';}
 }

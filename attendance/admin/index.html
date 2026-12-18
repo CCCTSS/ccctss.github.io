@@ -106,6 +106,10 @@ dialog::backdrop{background:#0008}
   <p class="muted">The scan page only works when it is opened from these web addresses. Leave empty while testing.</p>
   <div class="row" style="margin-top:0"><label>Website address<input id="orgIn" placeholder="https://www.corpuschristicollege.edu.tt"></label><button id="addOrg">Add</button></div>
   <ul class="list" id="orgs"></ul>
+  <h2 style="font-size:24px;margin-top:24px">Scanner devices</h2>
+  <label style="display:flex;flex-direction:row;gap:10px;align-items:center;font-size:16px"><input type="checkbox" id="reqDev" style="width:24px;min-height:24px"> Only accept scans from approved devices</label>
+  <p class="muted">Every browser that opens the sign-in page appears here with a device code (shown at the bottom of the blue panel on that device). Approve the scanner computer at the door and give it a name. Clearing that browser's data makes it a new device that must be approved again.</p>
+  <ul class="list" id="devs"></ul>
   <p id="stMsg" class="muted"></p>
 </div></section>
 
@@ -276,6 +280,7 @@ async function renderCfg(){
   $('#stLate').value=(cfg.late_after||'07:45').slice(0,5);$('#reqNet').checked=cfg.require_network!==false;$('#stDup').value=cfg.dup_seconds;
   $('#nets').innerHTML=cfg.allowed_ips.map((ip,i)=>`<li><b style="flex:1">${esc(ip)}</b><button data-rmnet="${i}">Remove</button></li>`).join('')||'<li class="muted">No school network added yet.</li>';
   $('#orgs').innerHTML=cfg.allowed_origins.map((o,i)=>`<li><b style="flex:1">${esc(o)}</b><button data-rmorg="${i}">Remove</button></li>`).join('')||'<li class="muted">Any website (testing mode).</li>';
+  loadDevices();
   const n=await myNet();$('#myIp').textContent=n?`You are on internet address ${n.ip} — ${n.on_school_network?'already approved.':'not approved yet.'}`:'';
 }
 async function saveCfg(patch){const{error}=await sb.from('settings').update(patch).eq('id',1);$('#stMsg').textContent=error?error.message:'Saved.';await loadCfg();renderCfg();}
@@ -287,6 +292,25 @@ $('#addOrg').addEventListener('click',()=>{let v=$('#orgIn').value.trim().replac
 document.addEventListener('click',e=>{const a=e.target.closest('[data-rmnet]'),b=e.target.closest('[data-rmorg]');
   if(a)saveCfg({allowed_ips:cfg.allowed_ips.filter((_,i)=>i!==+a.dataset.rmnet)});
   if(b)saveCfg({allowed_origins:cfg.allowed_origins.filter((_,i)=>i!==+b.dataset.rmorg)});});
+
+/* ---- scanner devices ---- */
+let devices=[],myDevHash=null;
+(async()=>{try{const t=localStorage.getItem('ccc_device');if(t){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));myDevHash=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');}}catch(e){}})();
+const ago=t=>{if(!t)return'never';const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Date(t).toLocaleDateString();};
+async function loadDevices(){const{data}=await sb.from('devices').select('*').order('approved',{ascending:false}).order('last_seen',{ascending:false});devices=data||[];renderDevices();}
+function renderDevices(){
+  $('#reqDev').checked=cfg.require_device===true;
+  $('#devs').innerHTML=devices.map(d=>`<li><span style="flex:1"><b>${esc(d.token_hash.slice(0,6).toUpperCase())}</b> · ${esc(d.name||'New device')}${d.token_hash===myDevHash?' <span class="pill in">This device</span>':''}<br><span class="muted">${d.approved?'<span class="in">Approved</span>':'<span class="late">Waiting for approval</span>'} · last seen ${ago(d.last_seen)}</span></span>${d.approved?'':`<button class="pri" data-devok="${d.id}">Approve</button>`}<button data-devname="${d.id}">Rename</button><button data-devdel="${d.id}">Remove</button></li>`).join('')||'<li class="muted">No devices yet. Open the sign-in page on the scanner computer and it will appear here.</li>';
+}
+$('#reqDev').addEventListener('change',e=>{if(e.target.checked&&!devices.some(d=>d.approved)){e.target.checked=false;$('#stMsg').textContent='Approve at least one device first, then tick this.';return;}saveCfg({require_device:e.target.checked});});
+$('#devs').addEventListener('click',async e=>{
+  const ok=e.target.closest('[data-devok]'),nm=e.target.closest('[data-devname]'),del=e.target.closest('[data-devdel]');
+  if(ok){const d=devices.find(x=>x.id===ok.dataset.devok);openDlg('Approve device '+d.token_hash.slice(0,6).toUpperCase(),'Name this scanner','Main entrance','The name is saved with each scan, e.g. Main entrance or Staff room.',async v=>{const{error}=await sb.from('devices').update({approved:true,name:v.trim()||'Scanner'}).eq('id',d.id);if(error)throw error;await loadDevices();});}
+  if(nm){const d=devices.find(x=>x.id===nm.dataset.devname);openDlg('Rename device '+d.token_hash.slice(0,6).toUpperCase(),'Name',d.name||'','',async v=>{const{error}=await sb.from('devices').update({name:v.trim()||null}).eq('id',d.id);if(error)throw error;await loadDevices();});}
+  if(del){if(del.dataset.sure!=='1'){del.dataset.sure='1';del.textContent='Tap again to remove';setTimeout(()=>{del.dataset.sure='';del.textContent='Remove';},4000);return;}
+    const d=devices.find(x=>x.id===del.dataset.devdel);if(cfg.require_device&&d.approved&&devices.filter(x=>x.approved).length===1){$('#stMsg').textContent='Untick "Only accept scans from approved devices" before removing the last approved device.';return;}
+    await sb.from('devices').delete().eq('id',d.id);await loadDevices();}
+});
 function alertMsg(e){$('#rBody').innerHTML=`<tr><td colspan="9" class="bad">${esc(e.message||e)}</td></tr>`;}
 }
 </script>
